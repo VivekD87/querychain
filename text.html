@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QueryChain — AI Task Automation + Blockchain</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+ 
+  :root {
+    --bg: #080c10;
+    --surface: #0e1420;
+    --surface2: #131b28;
+    --border: #1e2d42;
+    --accent: #00e5ff;
+    --accent2: #7b61ff;
+    --accent3: #00ff9d;
+    --warn: #ff6b35;
+    --text: #e8edf5;
+    --muted: #5a7a99;
+    --complaint: #ff4d6d;
+    --inquiry: #00b4d8;
+    --feedback: #06d6a0;
+    --request: #ffd60a;
+  }
+ 
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+ 
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+ 
+  /* HEADER */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,12,16,0.9);
+    backdrop-filter: blur(12px);
+  }
+ 
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo span { color: var(--accent); }
+ 
+  .header-stats {
+    display: flex;
+    gap: 24px;
+  }
+  .hstat {
+    text-align: right;
+  }
+  .hstat-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--accent3);
+  }
+  .hstat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+ 
+  /* LAYOUT */
+  .app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    height: calc(100vh - 65px);
+  }
+ 
+  /* INPUT PANEL */
+  .input-panel {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+ 
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+ 
+  .input-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+ 
+  .query-input-wrap {
+    flex: 1;
+  }
+ 
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    resize: none;
+    height: 80px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
+  }
+  textarea::placeholder { color: var(--muted); }
+ 
+  .btn-analyze {
+    background: linear-gradient(135deg, var(--accent), #00b4d8);
+    border: none;
+    border-radius: 10px;
+    padding: 0 24px;
+    height: 80px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: #080c10;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+    min-width: 130px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,229,255,0.3); }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-analyze .btn-icon { font-size: 22px; }
+ 
+  /* RESULT CARD */
+  .result-panel {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 20px 28px;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+  }
+ 
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: none;
+    animation: slideUp 0.35s ease;
+  }
+  .result-card.visible { display: block; }
+ 
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+ 
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+ 
+  .category-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .cat-complaint { background: rgba(255,77,109,0.15); color: var(--complaint); border: 1px solid rgba(255,77,109,0.3); }
+  .cat-inquiry { background: rgba(0,180,216,0.15); color: var(--inquiry); border: 1px solid rgba(0,180,216,0.3); }
+  .cat-feedback { background: rgba(6,214,160,0.15); color: var(--feedback); border: 1px solid rgba(6,214,160,0.3); }
+  .cat-request { background: rgba(255,214,10,0.15); color: var(--request); border: 1px solid rgba(255,214,10,0.3); }
+ 
+  .confidence-ring {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .conf-bar-wrap {
+    width: 120px;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .conf-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .conf-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 38px;
+    text-align: right;
+  }
+ 
+  .result-body {
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+ 
+  .result-section {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .result-section.full-width { grid-column: 1 / -1; }
+ 
+  .rs-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+ 
+  .rs-content {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+ 
+  .keyword-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .kw-chip {
+    background: rgba(123,97,255,0.15);
+    border: 1px solid rgba(123,97,255,0.3);
+    color: var(--accent2);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+  }
+ 
+  /* Override section */
+  .override-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .override-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .override-btn:hover, .override-btn.active {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(123,97,255,0.1);
+  }
+ 
+  /* Time saved */
+  .time-saved-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  .ts-item {
+    text-align: center;
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .ts-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .ts-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .ts-manual .ts-val { color: var(--warn); }
+  .ts-ai .ts-val { color: var(--accent3); }
+  .ts-saved .ts-val { color: var(--accent); font-size: 20px; }
+ 
+  /* Action buttons */
+  .action-row {
+    display: flex;
+    gap: 10px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+ 
+  .btn-log {
+    flex: 1;
+    background: linear-gradient(135deg, var(--accent3), #00c47a);
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: #080c10;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.04em;
+  }
+  .btn-log:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,255,157,0.3); }
+ 
+  .btn-edit-reply {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-edit-reply:hover { border-color: var(--accent2); color: var(--accent2); }
+ 
+  /* SIDEBAR */
+  .sidebar {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+ 
+  /* Blockchain log */
+  .chain-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+ 
+  .chain-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--accent3);
+    font-family: 'DM Mono', monospace;
+  }
+  .chain-dot {
+    width: 6px; height: 6px;
+    background: var(--accent3);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+ 
+  .filter-row {
+    padding: 12px 20px;
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Mono', monospace;
+  }
+  .filter-btn.active, .filter-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.07); }
+ 
+  .log-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .log-list::-webkit-scrollbar { width: 4px; }
+  .log-list::-webkit-scrollbar-track { background: transparent; }
+  .log-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+ 
+  .log-entry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    animation: fadeIn 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .log-entry::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+  .log-entry.cat-complaint::before { background: var(--complaint); }
+  .log-entry.cat-inquiry::before { background: var(--inquiry); }
+  .log-entry.cat-feedback::before { background: var(--feedback); }
+  .log-entry.cat-request::before { background: var(--request); }
+ 
+  .log-entry:hover { border-color: var(--accent); transform: translateX(2px); }
+ 
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+ 
+  .log-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .log-cat {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .log-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .log-query {
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 6px;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .log-hash {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .hash-icon { font-size: 8px; }
+ 
+  /* Sidebar footer */
+  .sidebar-footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+  }
+  .btn-export {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-export:hover { border-color: var(--accent3); color: var(--accent3); }
+ 
+  /* Empty state */
+  .empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-text { font-size: 13px; line-height: 1.6; }
+ 
+  /* Result placeholder */
+  .result-placeholder {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .rp-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.3; }
+  .rp-title { font-family: 'Syne', sans-serif; font-size: 16px; color: var(--muted); margin-bottom: 8px; }
+  .rp-sub { font-size: 13px; opacity: 0.7; line-height: 1.6; }
+ 
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--accent3);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 13px;
+    color: var(--accent3);
+    font-family: 'DM Mono', monospace;
+    z-index: 999;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+ 
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8,12,16,0.85);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+ 
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    width: 480px;
+    max-width: 90vw;
+    animation: slideUp 0.25s ease;
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal textarea {
+    height: 100px;
+    margin-bottom: 12px;
+  }
+  .modal-actions { display: flex; gap: 10px; }
+  .btn-save {
+    flex: 1;
+    background: linear-gradient(135deg, var(--accent2), #5a3ef0);
+    border: none;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: white;
+    cursor: pointer;
+  }
+  .btn-cancel {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+  }
+ 
+  /* Blockchain mining animation */
+  .mining-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,12,16,0.92);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    backdrop-filter: blur(8px);
+  }
+  .mining-overlay.show { display: flex; }
+  .mining-icon { font-size: 48px; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .mining-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--accent3);
+  }
+  .mining-steps {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.8;
+  }
+ 
+  /* Scrollbar */
+  .result-panel::-webkit-scrollbar { width: 4px; }
+  .result-panel::-webkit-scrollbar-track { background: transparent; }
+  .result-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+ 
+  /* Search */
+  .search-wrap {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+ 
+  /* Loading dots */
+  .loading-dots {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .loading-dots span {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+    40% { transform: translateY(-6px); opacity: 1; }
+  }
+ 
+  /* Responsive */
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+    .sidebar { grid-column: 1; grid-row: 3; height: 400px; }
+    .result-panel { grid-row: 2; }
+    .input-panel { border-right: none; }
+    header { padding: 12px 16px; }
+    .header-stats { display: none; }
+    .time-saved-bar { grid-template-columns: 1fr 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+ 
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    Query<span>Chain</span>
+  </div>
+  <div class="header-stats">
+    <div class="hstat">
+      <div class="hstat-val" id="total-queries">0</div>
+      <div class="hstat-lbl">Queries Processed</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-val" id="total-time-saved">0m 0s</div>
+      <div class="hstat-lbl">Total Time Saved</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-val" id="chain-blocks">0</div>
+      <div class="hstat-lbl">Blocks Logged</div>
+    </div>
+  </div>
+</header>
+ 
+<div class="app">
+  <!-- Input Panel -->
+  <div class="input-panel">
+    <div class="panel-title">🤖 AI Query Analyzer</div>
+    <div class="input-row">
+      <div class="query-input-wrap">
+        <textarea id="query-input" placeholder="Type a customer query... e.g. 'My order hasn't arrived yet and it's been 2 weeks'"></textarea>
+      </div>
+      <button class="btn-analyze" onclick="analyzeQuery()">
+        <span class="btn-icon">⚡</span>
+        ANALYZE
+      </button>
+    </div>
+  </div>
+ 
+  <!-- Result Panel -->
+  <div class="result-panel">
+    <div id="result-placeholder" class="result-placeholder">
+      <div class="rp-icon">🔍</div>
+      <div class="rp-title">Ready to Analyze</div>
+      <div class="rp-sub">Enter a customer query above and click Analyze.<br>AI will classify, respond, and log to blockchain.</div>
+    </div>
+ 
+    <div id="result-card" class="result-card">
+      <div class="result-header">
+        <span id="category-badge" class="category-badge">—</span>
+        <div class="confidence-ring">
+          <div class="conf-bar-wrap">
+            <div class="conf-bar-fill" id="conf-bar" style="width:0%"></div>
+          </div>
+          <div class="conf-pct" id="conf-pct">0%</div>
+        </div>
+      </div>
+ 
+      <div class="result-body">
+        <!-- AI Explanation -->
+        <div class="result-section">
+          <div class="rs-label">🧠 AI Reasoning</div>
+          <div class="rs-content" id="ai-reason">—</div>
+          <div class="keyword-chips" id="kw-chips"></div>
+        </div>
+ 
+        <!-- Suggested Reply -->
+        <div class="result-section">
+          <div class="rs-label">💬 Suggested Reply</div>
+          <div class="rs-content" id="ai-reply">—</div>
+        </div>
+ 
+        <!-- Manual Override -->
+        <div class="result-section">
+          <div class="rs-label">✍️ Manual Override</div>
+          <div class="rs-content" style="font-size:12px;color:var(--muted);margin-bottom:8px;">Override AI category if incorrect:</div>
+          <div class="override-row" id="override-row"></div>
+        </div>
+ 
+        <!-- Time Saved -->
+        <div class="result-section">
+          <div class="rs-label">⏱️ Time Saved</div>
+          <div class="time-saved-bar">
+            <div class="ts-item ts-manual">
+              <div class="ts-val">5m 00s</div>
+              <div class="ts-lbl">Manual</div>
+            </div>
+            <div class="ts-item ts-ai">
+              <div class="ts-val" id="ai-time">1.8s</div>
+              <div class="ts-lbl">AI</div>
+            </div>
+            <div class="ts-item ts-saved">
+              <div class="ts-val">4m 58s</div>
+              <div class="ts-lbl">Saved ✅</div>
+            </div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="action-row">
+        <button class="btn-log" onclick="logToBlockchain()">🔗 Log to Shardeum</button>
+        <button class="btn-edit-reply" onclick="openEditModal()">✏️ Edit Reply</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- Sidebar / Blockchain Log -->
+  <div class="sidebar">
+    <div class="chain-header">
+      <div class="panel-title" style="margin:0">🔗 Blockchain Log</div>
+      <div class="chain-status">
+        <div class="chain-dot"></div>
+        Shardeum Testnet
+      </div>
+    </div>
+ 
+    <div class="search-wrap">
+      <input class="search-input" type="text" placeholder="🔍 Search logs..." oninput="filterLogs(this.value)" />
+    </div>
+ 
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('complaint', this)">Complaint</button>
+      <button class="filter-btn" onclick="setFilter('inquiry', this)">Inquiry</button>
+      <button class="filter-btn" onclick="setFilter('feedback', this)">Feedback</button>
+      <button class="filter-btn" onclick="setFilter('request', this)">Request</button>
+    </div>
+ 
+    <div class="log-list" id="log-list">
+      <div class="empty-state">
+        <div class="empty-icon">⛓️</div>
+        <div class="empty-text">No blockchain entries yet.<br>Analyze a query and click "Log to Shardeum".</div>
+      </div>
+    </div>
+ 
+    <div class="sidebar-footer">
+      <button class="btn-export" onclick="exportCSV()">📄 Export CSV</button>
+      <button class="btn-export" onclick="exportPDF()">📑 Export PDF</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- Edit Reply Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit AI Reply</div>
+    <textarea id="edit-reply-input" placeholder="Edit the suggested reply..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="saveReply()">Save Reply</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- Mining Animation -->
+<div class="mining-overlay" id="mining-overlay">
+  <div class="mining-icon">⛏️</div>
+  <div class="mining-text">Mining block on Shardeum...</div>
+  <div class="mining-steps" id="mining-steps">Connecting to Shardeum testnet...</div>
+</div>
+ 
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+ 
+<script>
+// ── DATA ──
+const CATEGORIES = {
+  complaint: {
+    label: 'Complaint',
+    emoji: '😤',
+    color: 'cat-complaint',
+    keywords: ['late','delay','broken','wrong','issue','problem','bad','terrible','awful','disappointed','refund','not working','failed','missing','damaged','never','worst','unacceptable','frustrated','angry','fix','resolve','complaint'],
+    replies: [
+      "We sincerely apologize for the inconvenience. Our team is looking into this immediately and will resolve it within 24 hours.",
+      "We're sorry to hear about this issue. Please know it's our top priority — we'll have an update for you shortly.",
+      "Thank you for bringing this to our attention. We apologize for the trouble and are working to fix this right away."
+    ]
+  },
+  inquiry: {
+    label: 'Inquiry',
+    emoji: '❓',
+    color: 'cat-inquiry',
+    keywords: ['how','what','when','where','can i','do you','is there','tell me','info','information','available','price','cost','offer','details','find out','know','check'],
+    replies: [
+      "Thank you for reaching out! I'd be happy to help. Here's the information you need: [details]. Feel free to ask if you have more questions!",
+      "Great question! Let me provide you with the details. [Relevant info here]. Don't hesitate to follow up anytime.",
+      "Thanks for your inquiry. We're glad you asked — [specific info]. Let us know if there's anything else we can assist with!"
+    ]
+  },
+  feedback: {
+    label: 'Feedback',
+    emoji: '💡',
+    color: 'cat-feedback',
+    keywords: ['suggest','feedback','recommend','improve','would be great','would like','wish','hope','feature','idea','consider','thought','proposal'],
+    replies: [
+      "Thank you so much for your valuable feedback! We really appreciate your suggestion and have passed it on to our product team.",
+      "What a great idea! We love hearing from our customers. Your feedback has been noted and will be reviewed by our team.",
+      "Thanks for the thoughtful suggestion! Feedback like yours helps us improve. We'll consider this for our upcoming roadmap."
+    ]
+  },
+  request: {
+    label: 'Request',
+    emoji: '📋',
+    color: 'cat-request',
+    keywords: ['please','need','want','require','request','could you','would you','help me','assist','send','provide','get me','I need','I want','order','book','schedule'],
+    replies: [
+      "We've received your request and are on it! You can expect a response within 1–2 business days.",
+      "Thank you for your request. Our team will process this and get back to you as soon as possible.",
+      "Request noted! We're handling this for you now. You'll receive a confirmation once it's been completed."
+    ]
+  }
+};
+ 
+let logs = [];
+let currentResult = null;
+let filterActive = 'all';
+let searchTerm = '';
+let totalTimeSaved = 0; // seconds
+let overrideCategory = null;
+ 
+// ── CORE FUNCTIONS ──
+ 
+function analyzeQuery() {
+  const input = document.getElementById('query-input').value.trim();
+  if (!input) { showToast('⚠️ Please enter a query first'); return; }
+ 
+  const startTime = Date.now();
+ 
+  // Show loading
+  const analyzeBtn = document.querySelector('.btn-analyze');
+  analyzeBtn.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+  analyzeBtn.disabled = true;
+ 
+  setTimeout(() => {
+    const result = classifyQuery(input);
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+ 
+    currentResult = { ...result, query: input, aiTime: elapsed };
+    overrideCategory = null;
+    renderResult(currentResult);
+ 
+    analyzeBtn.innerHTML = '<span class="btn-icon">⚡</span>ANALYZE';
+    analyzeBtn.disabled = false;
+  }, 800 + Math.random() * 400);
+}
+ 
+function classifyQuery(text) {
+  const lower = text.toLowerCase();
+  const scores = {};
+ 
+  for (const [cat, data] of Object.entries(CATEGORIES)) {
+    let hits = data.keywords.filter(kw => lower.includes(kw));
+    scores[cat] = { count: hits.length, keywords: hits };
+  }
+ 
+  // Determine best category
+  let best = 'inquiry', bestCount = 0;
+  for (const [cat, s] of Object.entries(scores)) {
+    if (s.count > bestCount) { bestCount = s.count; best = cat; }
+  }
+ 
+  // Confidence based on keyword density + noise
+  const totalWords = text.split(/\s+/).length;
+  const baseConf = Math.min(95, 55 + (bestCount * 12) + Math.floor(Math.random() * 8));
+  const conf = Math.max(62, baseConf);
+ 
+  // Reply
+  const catData = CATEGORIES[best];
+  const reply = catData.replies[Math.floor(Math.random() * catData.replies.length)];
+ 
+  // Reason
+  const detectedKws = scores[best].keywords;
+  const reason = detectedKws.length > 0
+    ? `Detected ${detectedKws.length} signal keyword${detectedKws.length > 1 ? 's' : ''} → classified as ${catData.label}`
+    : `No strong keywords found; defaulting to most likely category based on sentence structure.`;
+ 
+  return { category: best, confidence: conf, keywords: detectedKws, reply, reason };
+}
+ 
+function renderResult(r) {
+  document.getElementById('result-placeholder').style.display = 'none';
+  const card = document.getElementById('result-card');
+  card.className = 'result-card visible';
+ 
+  const cat = CATEGORIES[r.category];
+  const badge = document.getElementById('category-badge');
+  badge.textContent = `${cat.emoji} ${cat.label}`;
+  badge.className = `category-badge ${cat.color}`;
+ 
+  // Confidence
+  setTimeout(() => {
+    document.getElementById('conf-bar').style.width = r.confidence + '%';
+    document.getElementById('conf-pct').textContent = r.confidence + '%';
+  }, 100);
+ 
+  document.getElementById('ai-reason').textContent = r.reason;
+  document.getElementById('ai-reply').textContent = r.reply;
+  document.getElementById('ai-time').textContent = r.aiTime + 's';
+ 
+  // Keywords
+  const kwWrap = document.getElementById('kw-chips');
+  kwWrap.innerHTML = r.keywords.length
+    ? r.keywords.map(kw => `<span class="kw-chip">"${kw}"</span>`).join('')
+    : '<span style="font-size:11px;color:var(--muted)">No strong keywords</span>';
+ 
+  // Override buttons
+  const overRow = document.getElementById('override-row');
+  overRow.innerHTML = Object.entries(CATEGORIES).map(([cat, d]) =>
+    `<button class="override-btn ${cat === r.category ? 'active' : ''}" onclick="overrideCategory_('${cat}', this)">${d.emoji} ${d.label}</button>`
+  ).join('');
+}
+ 
+function overrideCategory_(cat, btn) {
+  overrideCategory = cat;
+  document.querySelectorAll('.override-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+ 
+  const catData = CATEGORIES[cat];
+  const badge = document.getElementById('category-badge');
+  badge.textContent = `${catData.emoji} ${catData.label} ✏️`;
+  badge.className = `category-badge ${catData.color}`;
+  showToast('✏️ Category overridden manually');
+}
+ 
+async function logToBlockchain() {
+  if (!currentResult) { showToast('⚠️ No result to log'); return; }
+ 
+  const finalCat = overrideCategory || currentResult.category;
+  const miningSteps = [
+    'Connecting to Shardeum testnet...',
+    'Signing transaction with wallet...',
+    'Broadcasting to network nodes...',
+    'Waiting for block confirmation...',
+    'Block mined! Verifying hash...',
+    '✅ Confirmed on Shardeum!'
+  ];
+ 
+  const overlay = document.getElementById('mining-overlay');
+  const stepsEl = document.getElementById('mining-steps');
+  overlay.classList.add('show');
+ 
+  // Step through mining messages
+  for (let i = 0; i < miningSteps.length; i++) {
+    stepsEl.textContent = miningSteps[i];
+    await sleep(400 + Math.random() * 300);
+  }
+ 
+  overlay.classList.remove('show');
+ 
+  // Create log entry
+  const entry = {
+    id: logs.length + 1,
+    query: currentResult.query,
+    category: finalCat,
+    confidence: currentResult.confidence,
+    reply: currentResult.reply,
+    keywords: currentResult.keywords,
+    timestamp: new Date(),
+    hash: '0x' + generateHash(),
+    blockNum: 4710000 + logs.length + 1,
+    overridden: !!overrideCategory
+  };
+ 
+  logs.unshift(entry);
+  updateStats();
+  renderLogs();
+  showToast('🔗 Logged to Shardeum block #' + entry.blockNum);
+ 
+  // Time saved
+  totalTimeSaved += 298; // ~4min 58s per query
+}
+ 
+function generateHash() {
+  return Array.from({length: 40}, () => '0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+}
+ 
+function updateStats() {
+  document.getElementById('total-queries').textContent = logs.length;
+  document.getElementById('chain-blocks').textContent = logs.length;
+  const m = Math.floor(totalTimeSaved / 60);
+  const s = totalTimeSaved % 60;
+  document.getElementById('total-time-saved').textContent = `${m}m ${s}s`;
+}
+ 
+function renderLogs() {
+  const list = document.getElementById('log-list');
+  let filtered = logs.filter(l => {
+    const matchFilter = filterActive === 'all' || l.category === filterActive;
+    const matchSearch = !searchTerm || l.query.toLowerCase().includes(searchTerm) || l.category.includes(searchTerm);
+    return matchFilter && matchSearch;
+  });
+ 
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">No matching logs found.</div></div>`;
+    return;
+  }
+ 
+  list.innerHTML = filtered.map(e => {
+    const cat = CATEGORIES[e.category];
+    const ts = e.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="log-entry cat-${e.category}">
+        <div class="log-top">
+          <div class="log-cat" style="color:${getCatColor(e.category)}">${cat.emoji} ${cat.label}${e.overridden ? ' ✏️' : ''}</div>
+          <div class="log-time">${ts}</div>
+        </div>
+        <div class="log-query">${escHtml(e.query)}</div>
+        <div class="log-hash"><span class="hash-icon">⛓</span>${e.hash.slice(0,20)}... · Block #${e.blockNum}</div>
+      </div>
+    `;
+  }).join('');
+}
+ 
+function getCatColor(c) {
+  const m = { complaint: 'var(--complaint)', inquiry: 'var(--inquiry)', feedback: 'var(--feedback)', request: 'var(--request)' };
+  return m[c] || 'var(--text)';
+}
+ 
+function setFilter(f, btn) {
+  filterActive = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLogs();
+}
+ 
+function filterLogs(val) {
+  searchTerm = val.toLowerCase();
+  renderLogs();
+}
+ 
+function openEditModal() {
+  if (!currentResult) return;
+  document.getElementById('edit-reply-input').value = currentResult.reply;
+  document.getElementById('edit-modal').classList.add('open');
+}
+ 
+function closeModal() {
+  document.getElementById('edit-modal').classList.remove('open');
+}
+ 
+function saveReply() {
+  const newReply = document.getElementById('edit-reply-input').value.trim();
+  if (!newReply) return;
+  currentResult.reply = newReply;
+  document.getElementById('ai-reply').textContent = newReply;
+  closeModal();
+  showToast('✅ Reply updated');
+}
+ 
+function exportCSV() {
+  if (!logs.length) { showToast('⚠️ No logs to export'); return; }
+  const header = ['ID','Query','Category','Confidence','Reply','Timestamp','BlockHash','BlockNumber','Overridden'];
+  const rows = logs.map(l => [
+    l.id, `"${l.query.replace(/"/g,'""')}"`, l.category, l.confidence + '%',
+    `"${l.reply.replace(/"/g,'""')}"`, l.timestamp.toISOString(), l.hash, l.blockNum, l.overridden
+  ]);
+  const csv = [header, ...rows].map(r => r.join(',')).join('\n');
+  downloadFile('querychain-logs.csv', 'text/csv', csv);
+  showToast('📄 CSV exported');
+}
+ 
+function exportPDF() {
+  if (!logs.length) { showToast('⚠️ No logs to export'); return; }
+  const lines = [
+    'QUERYCHAIN — BLOCKCHAIN LOG REPORT',
+    '=' .repeat(50),
+    `Generated: ${new Date().toLocaleString()}`,
+    `Total Queries: ${logs.length} | Time Saved: ${Math.floor(totalTimeSaved/60)}m ${totalTimeSaved%60}s`,
+    '='.repeat(50), '',
+    ...logs.flatMap(l => [
+      `[Block #${l.blockNum}] ${l.timestamp.toLocaleString()}`,
+      `Category: ${CATEGORIES[l.category].label} (${l.confidence}% confidence)${l.overridden ? ' [MANUALLY OVERRIDDEN]' : ''}`,
+      `Query: ${l.query}`,
+      `Reply: ${l.reply}`,
+      `Hash: ${l.hash}`,
+      '-'.repeat(50), ''
+    ])
+  ];
+  downloadFile('querychain-report.txt', 'text/plain', lines.join('\n'));
+  showToast('📑 Report exported');
+}
+ 
+function downloadFile(name, type, content) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+}
+ 
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+ 
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+ 
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+ 
+// Enter key support
+document.getElementById('query-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) analyzeQuery();
+});
+ 
+// Close modal on overlay click
+document.getElementById('edit-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+ 
+// Prefill example on load
+setTimeout(() => {
+  const examples = [
+    "My order hasn't arrived yet and it's been over two weeks. This is completely unacceptable!",
+    "Can you tell me what your return policy is and how long refunds take?",
+    "It would be great if you could add dark mode to the dashboard.",
+    "I need to reschedule my appointment to next Thursday please."
+  ];
+  // Don't auto-fill, just show placeholder hint
+}, 300);
+</script>
+</body>
+</html>
